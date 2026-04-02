@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Sentence Game</title>
+    <style>
+        body { font-family: sans-serif; background: #cfd8dc; text-align: center; padding: 20px; }
+        #box { background: white; width: 620px; margin: 0 auto; padding: 30px; border: 5px solid #263238; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        #t-bg { width: 100%; height: 14px; background: #eee; border-radius: 7px; margin-bottom: 20px; overflow: hidden; border: 1px solid #ccc; display: none;}
+        #t-bar { height: 100%; background: #c62828; width: 100%; transition: width 0.1s linear; }
+        .word-btn { padding: 12px 18px; margin: 5px; font-size: 18px; cursor: pointer; background: #546e7a; color: white; border: none; border-radius: 5px; box-shadow: 0 3px #263238; font-weight: bold; }
+        .word-btn:disabled { background: #b0bec5; color: #78909c; box-shadow: none; transform: translateY(2px); }
+        #display { min-height: 60px; border-bottom: 3px dashed #263238; margin: 20px; font-size: 24px; font-weight: bold; color: #1a237e; }
+        .ctrl { padding: 15px 35px; font-size: 20px; font-weight: bold; cursor: pointer; border: none; border-radius: 8px; margin: 10px; color: white; }
+        #start-btn { background: #2e7d32; }
+        #next-btn { background: #f57c00; display: none; }
+    </style>
+</head>
+<body>
+
+<div id="box">
+    <h1 style="color:#263238; margin-top:0;">Sentence Building Game</h1>
+
+    <div id="view-start">
+        <p style="font-size: 18px;">Build 10 sentences. <br><b>Timer pauses when you click a word!</b></p>
+        <button id="start-btn" class="ctrl" onclick="beginGame()">START GAME</button>
+    </div>
+
+    <div id="view-play" style="display:none;">
+        <div id="stats" style="font-weight:bold; margin-bottom:10px; font-size: 18px;"></div>
+        <div id="t-bg"><div id="t-bar"></div></div>
+        <div id="pool"></div>
+        <div id="display"></div>
+        <button id="next-btn" class="ctrl" onclick="nextLevel()">Next Sentence ➔</button>
+    </div>
+</div>
+
+<script>
+    var data = [
+        { s: "I want to eat a chocolate cake.", w: ["I", "want", "to", "eat", "a", "chocolate", "cake."] },
+        { s: "I will bake bread.", w: ["I", "will", "bake", "bread."] },
+        { s: "Cream is white.", w: ["Cream", "is", "white."] },
+        { s: "The candy is sweet.", w: ["The", "candy", "is", "sweet."] },
+        { s: "I love apple pie.", w: ["I", "love", "apple", "pie."] },
+        { s: "Can I have one slice of pizza, please?", w: ["Can", "I", "have", "one", "slice", "of", "pizza,", "please?"] },
+        { s: "Roll the dough out on the table.", w: ["Roll", "the", "dough", "out", "on", "the", "table."] },
+        { s: "I will buy one loaf of bread.", w: ["I", "will", "buy", "one", "loaf", "of", "bread."] },
+        { s: "I want food.", w: ["I", "want", "food."] },
+        { s: "I use a spoon when eating.", w: ["I", "use", "a", "spoon", "when", "eating."] }
+    ];
+
+    var cur = 0, score = 0, lives = 2, time = 100, clock, paused = false, picks = [];
+
+    function beginGame() {
+        document.getElementById('view-start').style.display = 'none';
+        document.getElementById('view-play').style.display = 'block';
+        document.getElementById('t-bg').style.display = 'block';
+        loadLevel();
+    }
+
+    function loadLevel() {
+        if (cur >= data.length) {
+            document.getElementById('box').innerHTML = "<h1>Game Over!</h1><h2>Score: " + score + "/10</h2><button class='ctrl' style='background:#263238' onclick='location.reload()'>Restart</button>";
+            return;
+        }
+        lives = 2;
+        setupRound();
+    }
+
+    function setupRound() {
+        clearInterval(clock);
+        paused = false;
+        time = 100;
+        picks = [];
+        
+        document.getElementById('stats').innerHTML = "Sentence: " + (cur + 1) + "/10 | Score: " + score + " | Lives: " + (lives == 2 ? "🚗🚗" : "🚗💨");
+        document.getElementById('display').innerHTML = "";
+        document.getElementById('display').style.color = "#1a237e";
+        document.getElementById('next-btn').style.display = "none";
+        document.getElementById('t-bar').style.width = "100%";
+        
+        var pool = document.getElementById('pool');
+        pool.innerHTML = "";
+        
+        // Shuffle words
+        var words = data[cur].w.slice().sort(function() { return 0.5 - Math.random(); });
+        
+        words.forEach(function(word) {
+            var btn = document.createElement("button");
+            btn.innerHTML = word;
+            btn.className = "word-btn";
+            btn.onclick = function() {
+                if (btn.disabled) return;
+                paused = true; // PAUSE
+                btn.disabled = true;
+                picks.push(word);
+                document.getElementById('display').innerHTML = picks.join(" ");
+                
+                if (picks.length === data[cur].w.length) {
+                    check();
+                } else {
+                    // Resume after 300ms to allow student to process
+                    setTimeout(function() { paused = false; }, 300);
+                }
+            };
+            pool.appendChild(btn);
+        });
+
+        clock = setInterval(function() {
+            if (!paused) {
+                time--;
+                document.getElementById('t-bar').style.width = time + "%";
+                if (time <= 0) { fail("Time Up!"); }
+            }
+        }, 100);
+    }
+
+    function check() {
+        clearInterval(clock);
+        if (picks.join(" ") === data[cur].s) {
+            score++;
+            document.getElementById('stats').innerHTML = "Sentence: " + (cur + 1) + "/10 | Score: " + score + " | Lives: " + (lives == 2 ? "🚗🚗" : "🚗💨");
+            document.getElementById('display').style.color = "green";
+            document.getElementById('display').innerHTML = "✓ Correct!";
+            finishRound();
+        } else {
+            fail("Wrong Order!");
+        }
+    }
+
+    function fail(m) {
+        clearInterval(clock);
+        lives--;
+        if (lives > 0) {
+            document.getElementById('display').innerHTML = m + " Try again!";
+            document.getElementById('display').style.color = "orange";
+            setTimeout(setupRound, 1200);
+        } else {
+            document.getElementById('display').style.color = "red";
+            document.getElementById('display').innerHTML = "Incorrect! <br><small>Answer: " + data[cur].s + "</small>";
+            finishRound();
+        }
+    }
+
+    function finishRound() {
+        document.getElementById('next-btn').style.display = "inline-block";
+        var btns = document.getElementsByClassName("word-btn");
+        for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
+    }
+
+    function nextLevel() {
+        cur++;
+        loadLevel();
+    }
+</script>
+</body>
+</html>
